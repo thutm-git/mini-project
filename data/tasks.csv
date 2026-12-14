@@ -1,5 +1,13 @@
 id,type,title,description,priority,deadline,status,tags,steps
 T001,SIMPLE,Ôn tập IO,Đọc lại bài Buổi 21,HIGH,08/12/2026,TODO,java;io,
-T002,CHECKLIST,"Mini project, phần 1",Thiết kế
-lớp,MEDIUM,10/12/2026,IN_PROGRESS,project,[x]Vẽ UML;[ ]Code model
+T002,CHECKLIST,"Mini project, phần 1",Thiết kế lớp,MEDIUM,10/12/2026,IN_PROGRESS,project,[x]Vẽ UML;[ ]Code model
 T003,SIMPLE,Nộp bài tập,,LOW,01/12/2026,DONE,,
+T004,SIMPLE,Học thuật toán tìm kiếm,Cài tìm nhị phân và tuyến tính,HIGH,18/12/2026,TODO,algorithm;java,
+T005,CHECKLIST,Viết Unit Test,Tối thiểu 10 test JUnit 5,HIGH,20/12/2026,TODO,test;junit,[ ]Test parser;[ ]Test repo;[ ]Test service
+T006,SIMPLE,Ôn tập Collection,ArrayList và HashMap,MEDIUM,19/12/2026,IN_PROGRESS,java;collection,
+T007,CHECKLIST,Hoàn thiện menu Console,Làm menu F1 đến F9,MEDIUM,21/12/2026,IN_PROGRESS,ui;console,[x]Khung menu;[ ]Nhập liệu an toàn
+T008,SIMPLE,"Refactor code, Clean Code",Kiểm tra hàm dưới 30 dòng,LOW,22/12/2026,TODO,refactor,
+T009,SIMPLE,Cập nhật README,Thêm hướng dẫn chạy và mục AI,LOW,23/12/2026,DONE,docs,
+T010,CHECKLIST,Chuẩn bị demo,Quay video chạy chương trình,HIGH,24/12/2026,TODO,demo,[ ]Chạy thử;[ ]Quay màn hình
+T011,SIMPLE,Dòng lỗi ngày sai,Ngày không tồn tại,HIGH,32/13/2026,TODO,error,
+T001,SIMPLE,Dòng lỗi trùng mã,Trùng với T001 ở trên,LOW,25/12/2026,TODO,error,
