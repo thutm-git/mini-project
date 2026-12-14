@@ -1,0 +1,5 @@
+id,type,title,description,priority,deadline,status,tags,steps
+T001,SIMPLE,Ôn tập IO,Đọc lại bài Buổi 21,HIGH,08/12/2026,TODO,java;io,
+T002,CHECKLIST,"Mini project, phần 1",Thiết kế
+lớp,MEDIUM,10/12/2026,IN_PROGRESS,project,[x]Vẽ UML;[ ]Code model
+T003,SIMPLE,Nộp bài tập,,LOW,01/12/2026,DONE,,
