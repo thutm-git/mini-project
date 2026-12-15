@@ -112,7 +112,7 @@ public class CsvTaskRepository implements TaskRepository {
             List<Task> tasks, List<String> errors) {
         try {
             Task task = TaskParser.fromCsv(CsvUtil.parseLine(line));
-            if (!seenIds.add(task.getId())) {
+            if (!seenIds.add(task.getId().toUpperCase())) {
                 throw new IllegalArgumentException("Trùng mã công việc: " + task.getId());
             }
             tasks.add(task);

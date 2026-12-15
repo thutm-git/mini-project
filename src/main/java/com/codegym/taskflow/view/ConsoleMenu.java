@@ -56,37 +56,21 @@ public class ConsoleMenu {
 
     private boolean handleChoice(String choice) {
         switch (choice) {
-            case "1":
-                showKanbanBoard();
-                return true;
-            case "2":
-                handleAddTask();
-                return true;
-            case "3":
-                handleUpdateTask();
-                return true;
-            case "4":
-                handleChangeStatus();
-                return true;
-            case "5":
-                handleDeleteTask();
-                return true;
-            case "6":
-                handleSearch();
-                return true;
-            case "7":
-                handleSort();
-                return true;
-            case "8":
-                handleStatisticsAndTags();
-                return true;
-            case "0":
+            case "1" -> showKanbanBoard();
+            case "2" -> handleAddTask();
+            case "3" -> handleUpdateTask();
+            case "4" -> handleChangeStatus();
+            case "5" -> handleDeleteTask();
+            case "6" -> handleSearch();
+            case "7" -> handleSort();
+            case "8" -> handleStatisticsAndTags();
+            case "0" -> {
                 System.out.println("Tạm biệt!");
                 return false;
-            default:
-                System.out.println("Lựa chọn không hợp lệ. Vui lòng nhập số từ 0 đến 8.");
-                return true;
+            }
+            default -> System.out.println("Lựa chọn không hợp lệ. Vui lòng nhập số từ 0 đến 8.");
         }
+        return true;
     }
 
     private void showKanbanBoard() {
