@@ -7,10 +7,16 @@ import com.codegym.taskflow.model.SimpleTask;
 import com.codegym.taskflow.model.Status;
 import com.codegym.taskflow.model.Task;
 import com.codegym.taskflow.repository.TaskRepository;
+import com.codegym.taskflow.util.SearchUtil;
+import com.codegym.taskflow.util.SortUtil;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 public class TaskService {
     private final TaskRepository repository;
@@ -102,6 +108,74 @@ public class TaskService {
         Task task = findById(id);
         tasks.remove(task);
         repository.saveAll(tasks);
+    }
+
+    public Task searchById(String id) {
+        List<Task> sorted = new ArrayList<>(tasks);
+        SortUtil.insertionSort(sorted, Comparator.comparing(Task::getId, String.CASE_INSENSITIVE_ORDER));
+        int index = SearchUtil.binarySearchById(sorted, id);
+        if (index < 0) {
+            throw new TaskNotFoundException("Không tìm thấy công việc mã: " + id);
+        }
+        return sorted.get(index);
+    }
+
+    public List<Task> searchByTitle(String keyword) {
+        return SearchUtil.linearSearchByTitle(tasks, keyword);
+    }
+
+    public void sortTasks(Comparator<Task> comparator, boolean useBubbleSort) {
+        if (comparator == null) {
+            throw new IllegalArgumentException("Tiêu chí sắp xếp không được để trống.");
+        }
+        if (useBubbleSort) {
+            SortUtil.bubbleSort(tasks, comparator);
+        } else {
+            SortUtil.insertionSort(tasks, comparator);
+        }
+    }
+
+    public Map<Status, Integer> getStatistics() {
+        Map<Status, Integer> stats = new HashMap<>();
+        for (Status status : Status.values()) {
+            stats.put(status, 0);
+        }
+        for (Task task : tasks) {
+            stats.put(task.getStatus(), stats.get(task.getStatus()) + 1);
+        }
+        return stats;
+    }
+
+    public Map<Priority, Integer> getStatisticsByPriority() {
+        Map<Priority, Integer> stats = new HashMap<>();
+        for (Priority priority : Priority.values()) {
+            stats.put(priority, 0);
+        }
+        for (Task task : tasks) {
+            stats.put(task.getPriority(), stats.get(task.getPriority()) + 1);
+        }
+        return stats;
+    }
+
+    public List<Task> getOverdueTasks() {
+        LocalDate today = LocalDate.now();
+        List<Task> overdue = new ArrayList<>();
+        for (Task task : tasks) {
+            if (task.getStatus() != Status.DONE && task.getDeadline().isBefore(today)) {
+                overdue.add(task);
+            }
+        }
+        return overdue;
+    }
+
+    public Map<String, List<Task>> groupByTag() {
+        Map<String, List<Task>> grouped = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (Task task : tasks) {
+            for (String tag : task.getTags()) {
+                grouped.computeIfAbsent(tag, k -> new ArrayList<>()).add(task);
+            }
+        }
+        return grouped;
     }
 
     private void validatePriority(Priority priority) {

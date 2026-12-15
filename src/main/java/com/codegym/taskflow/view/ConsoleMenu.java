@@ -13,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 public class ConsoleMenu {
@@ -70,9 +72,13 @@ public class ConsoleMenu {
                 handleDeleteTask();
                 return true;
             case "6":
+                handleSearch();
+                return true;
             case "7":
+                handleSort();
+                return true;
             case "8":
-                System.out.println("Chức năng này sẽ được bổ sung ở Ngày 5.");
+                handleStatisticsAndTags();
                 return true;
             case "0":
                 System.out.println("Tạm biệt!");
@@ -155,6 +161,97 @@ public class ConsoleMenu {
             System.out.println("Đã xóa công việc " + task.getId() + ".");
         } else {
             System.out.println("Đã hủy thao tác xóa.");
+        }
+    }
+
+    private void handleSearch() {
+        String mode = readLine("Tìm kiếm (1 - Theo mã [nhị phân], 2 - Theo tiêu đề [tuyến tính]): ");
+        if (mode.equals("1")) {
+            String id = readLine("Nhập mã công việc: ");
+            Task found = taskService.searchById(id);
+            System.out.println("Kết quả: " + found);
+        } else if (mode.equals("2")) {
+            String keyword = readLine("Nhập từ khóa tiêu đề: ");
+            List<Task> found = taskService.searchByTitle(keyword);
+            printTaskList("Kết quả tìm kiếm (" + found.size() + ")", found);
+        } else {
+            System.out.println("Lựa chọn không hợp lệ.");
+        }
+    }
+
+    private void handleSort() {
+        String criteria = readLine("Sắp xếp theo (1 - Hạn chót tăng dần, 2 - Mức ưu tiên HIGH -> LOW): ");
+        Comparator<Task> comparator;
+        if (criteria.equals("1")) {
+            comparator = Comparator.comparing(Task::getDeadline);
+        } else if (criteria.equals("2")) {
+            comparator = Comparator.comparing(Task::getPriority).reversed();
+        } else {
+            System.out.println("Tiêu chí không hợp lệ.");
+            return;
+        }
+        String algo = readLine("Chọn thuật toán (1 - Bubble Sort, 2 - Insertion Sort): ");
+        if (!algo.equals("1") && !algo.equals("2")) {
+            System.out.println("Thuật toán không hợp lệ.");
+            return;
+        }
+        taskService.sortTasks(comparator, algo.equals("1"));
+        printTaskList("Danh sách sau khi sắp xếp", taskService.getAllTasks());
+    }
+
+    private void handleStatisticsAndTags() {
+        String mode = readLine("Chọn (1 - Thống kê tổng hợp, 2 - Lọc/Gom theo nhãn): ");
+        if (mode.equals("1")) {
+            showStatistics();
+        } else if (mode.equals("2")) {
+            showTasksByTag();
+        } else {
+            System.out.println("Lựa chọn không hợp lệ.");
+        }
+    }
+
+    private void showStatistics() {
+        System.out.println("\n===== THỐNG KÊ =====");
+        Map<Status, Integer> byStatus = taskService.getStatistics();
+        System.out.println("Theo trạng thái:");
+        for (Status status : Status.values()) {
+            System.out.println("  - " + status + ": " + byStatus.get(status));
+        }
+        Map<Priority, Integer> byPriority = taskService.getStatisticsByPriority();
+        System.out.println("Theo mức ưu tiên:");
+        for (Priority priority : Priority.values()) {
+            System.out.println("  - " + priority + ": " + byPriority.get(priority));
+        }
+        List<Task> overdue = taskService.getOverdueTasks();
+        printTaskList("Công việc quá hạn (" + overdue.size() + ")", overdue);
+    }
+
+    private void showTasksByTag() {
+        Map<String, List<Task>> grouped = taskService.groupByTag();
+        if (grouped.isEmpty()) {
+            System.out.println("Chưa có công việc nào được gắn nhãn.");
+            return;
+        }
+        String filter = readLine("Nhập tên nhãn cần lọc (nhấn Enter để xem tất cả): ");
+        if (!filter.isEmpty()) {
+            List<Task> matched = grouped.getOrDefault(filter, new ArrayList<>());
+            printTaskList("Nhãn #" + filter + " (" + matched.size() + ")", matched);
+            return;
+        }
+        System.out.println("\n===== CÔNG VIỆC THEO NHÃN =====");
+        for (Map.Entry<String, List<Task>> entry : grouped.entrySet()) {
+            printTaskList("#" + entry.getKey() + " (" + entry.getValue().size() + ")", entry.getValue());
+        }
+    }
+
+    private void printTaskList(String title, List<Task> tasks) {
+        System.out.println("\n--- " + title + " ---");
+        if (tasks.isEmpty()) {
+            System.out.println("  (trống)");
+            return;
+        }
+        for (Task task : tasks) {
+            System.out.println("  - " + task);
         }
     }
 
