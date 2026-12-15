@@ -1,0 +1,232 @@
+package com.codegym.taskflow.view;
+
+import com.codegym.taskflow.exception.DataAccessException;
+import com.codegym.taskflow.exception.InvalidStatusTransitionException;
+import com.codegym.taskflow.exception.TaskNotFoundException;
+import com.codegym.taskflow.model.Priority;
+import com.codegym.taskflow.model.Status;
+import com.codegym.taskflow.model.Task;
+import com.codegym.taskflow.service.TaskService;
+import com.codegym.taskflow.util.DateUtil;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class ConsoleMenu {
+    private final TaskService taskService;
+    private final Scanner scanner;
+
+    public ConsoleMenu(TaskService taskService) {
+        this.taskService = taskService;
+        this.scanner = new Scanner(System.in, StandardCharsets.UTF_8);
+    }
+
+    public void start() {
+        boolean running = true;
+        while (running) {
+            printMenu();
+            String choice = readLine("Chọn chức năng: ");
+            try {
+                running = handleChoice(choice);
+            } catch (TaskNotFoundException | InvalidStatusTransitionException
+                    | IllegalArgumentException | DateTimeParseException | DataAccessException e) {
+                System.out.println("Lỗi: " + e.getMessage());
+            }
+        }
+    }
+
+    private void printMenu() {
+        System.out.println("\n===== TASKFLOW =====");
+        System.out.println("1. Xem bảng Kanban");
+        System.out.println("2. Thêm công việc");
+        System.out.println("3. Cập nhật công việc");
+        System.out.println("4. Chuyển trạng thái");
+        System.out.println("5. Xóa công việc");
+        System.out.println("6. Tìm kiếm");
+        System.out.println("7. Sắp xếp");
+        System.out.println("8. Thống kê / Báo cáo");
+        System.out.println("0. Thoát");
+    }
+
+    private boolean handleChoice(String choice) {
+        switch (choice) {
+            case "1":
+                showKanbanBoard();
+                return true;
+            case "2":
+                handleAddTask();
+                return true;
+            case "3":
+                handleUpdateTask();
+                return true;
+            case "4":
+                handleChangeStatus();
+                return true;
+            case "5":
+                handleDeleteTask();
+                return true;
+            case "6":
+            case "7":
+            case "8":
+                System.out.println("Chức năng này sẽ được bổ sung ở Ngày 5.");
+                return true;
+            case "0":
+                System.out.println("Tạm biệt!");
+                return false;
+            default:
+                System.out.println("Lựa chọn không hợp lệ. Vui lòng nhập số từ 0 đến 8.");
+                return true;
+        }
+    }
+
+    private void showKanbanBoard() {
+        System.out.println("\n===== BẢNG KANBAN =====");
+        printStatusColumn(Status.TODO);
+        printStatusColumn(Status.IN_PROGRESS);
+        printStatusColumn(Status.DONE);
+    }
+
+    private void printStatusColumn(Status status) {
+        List<Task> tasks = taskService.getTasksByStatus(status);
+        System.out.println("\n--- " + status + " (" + tasks.size() + ") ---");
+        if (tasks.isEmpty()) {
+            System.out.println("  (trống)");
+            return;
+        }
+        for (Task task : tasks) {
+            System.out.println("  - " + task);
+        }
+    }
+
+    private void handleAddTask() {
+        String type = readLine("Loại công việc (1 - Thường, 2 - Checklist): ");
+        if (!type.equals("1") && !type.equals("2")) {
+            System.out.println("Loại công việc không hợp lệ. Vui lòng chọn 1 hoặc 2.");
+            return;
+        }
+        String title = readLine("Tiêu đề: ");
+        String description = readLine("Mô tả: ");
+        Priority priority = readPriority(false);
+        LocalDate deadline = readDate(false);
+        List<String> tags = parseSemicolonList(readLine("Nhãn (cách nhau bằng dấu ;): "));
+
+        Task created;
+        if (type.equals("1")) {
+            created = taskService.addSimpleTask(title, description, priority, deadline, tags);
+        } else {
+            List<String> steps = readChecklistSteps();
+            created = taskService.addChecklistTask(title, description, priority, deadline, tags, steps);
+        }
+        System.out.println("Đã thêm công việc: " + created);
+    }
+
+    private void handleUpdateTask() {
+        String id = readLine("Nhập mã công việc cần sửa: ");
+        Task current = taskService.findById(id);
+        System.out.println("Đang sửa: " + current);
+        System.out.println("(Nhấn Enter để giữ nguyên giá trị cũ)");
+
+        String newTitle = readLine("Tiêu đề mới: ");
+        String newDescription = readLine("Mô tả mới: ");
+        Priority newPriority = readPriority(true);
+        LocalDate newDeadline = readDate(true);
+
+        taskService.updateTask(id, newTitle, newDescription, newPriority, newDeadline);
+        System.out.println("Đã cập nhật công việc " + current.getId() + ".");
+    }
+
+    private void handleChangeStatus() {
+        String id = readLine("Nhập mã công việc cần chuyển trạng thái: ");
+        taskService.changeStatus(id);
+        Task updated = taskService.findById(id);
+        System.out.println("Đã chuyển " + updated.getId() + " sang trạng thái " + updated.getStatus() + ".");
+    }
+
+    private void handleDeleteTask() {
+        String id = readLine("Nhập mã công việc cần xóa: ");
+        Task task = taskService.findById(id);
+        String confirm = readLine("Bạn có chắc muốn xóa " + task + " không? (Y/N): ");
+        if (confirm.equalsIgnoreCase("Y")) {
+            taskService.deleteTask(id);
+            System.out.println("Đã xóa công việc " + task.getId() + ".");
+        } else {
+            System.out.println("Đã hủy thao tác xóa.");
+        }
+    }
+
+    private List<String> readChecklistSteps() {
+        System.out.println("Nhập các bước checklist (nhấn Enter trống để kết thúc):");
+        List<String> steps = new ArrayList<>();
+        int index = 1;
+        while (true) {
+            String raw = readLine("  Bước " + index + ": ");
+            if (raw.isEmpty()) {
+                break;
+            }
+            if (!raw.startsWith("[ ]") && !raw.startsWith("[x]")) {
+                raw = "[ ] " + raw;
+            }
+            steps.add(raw);
+            index++;
+        }
+        return steps;
+    }
+
+    private Priority readPriority(boolean allowEmpty) {
+        String prompt = allowEmpty
+                ? "Mức ưu tiên mới (LOW/MEDIUM/HIGH, Enter để giữ): "
+                : "Mức ưu tiên (LOW/MEDIUM/HIGH): ";
+        while (true) {
+            String input = readLine(prompt);
+            if (allowEmpty && input.isEmpty()) {
+                return null;
+            }
+            try {
+                return Priority.valueOf(input.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                System.out.println("Mức ưu tiên không hợp lệ. Chỉ nhập LOW, MEDIUM hoặc HIGH.");
+            }
+        }
+    }
+
+    private LocalDate readDate(boolean allowEmpty) {
+        String prompt = allowEmpty
+                ? "Hạn chót mới (dd/MM/yyyy, Enter để giữ): "
+                : "Hạn chót (dd/MM/yyyy): ";
+        while (true) {
+            String input = readLine(prompt);
+            if (allowEmpty && input.isEmpty()) {
+                return null;
+            }
+            try {
+                return DateUtil.parse(input);
+            } catch (DateTimeParseException e) {
+                System.out.println("Ngày không hợp lệ. Vui lòng nhập đúng định dạng dd/MM/yyyy.");
+            }
+        }
+    }
+
+    private List<String> parseSemicolonList(String raw) {
+        List<String> items = new ArrayList<>();
+        if (raw == null || raw.isEmpty()) {
+            return items;
+        }
+        String[] parts = raw.split(";");
+        for (String part : parts) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                items.add(trimmed);
+            }
+        }
+        return items;
+    }
+
+    private String readLine(String prompt) {
+        System.out.print(prompt);
+        return scanner.nextLine().trim();
+    }
+}
